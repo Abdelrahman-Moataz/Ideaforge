@@ -1,0 +1,63 @@
+import 'package:supabase_flutter/supabase_flutter.dart';
+import 'models.dart';
+
+/// Supabase settings come from build-time defines, so no key lives in the repo:
+///   flutter build web --dart-define=SUPABASE_PUBLISHABLE_KEY=...
+/// Only the publishable (client) key belongs here, never a service_role key.
+const supabaseUrl = String.fromEnvironment('SUPABASE_URL',
+    defaultValue: 'https://jvqjgymftnohgbbcxkoo.supabase.co');
+const supabaseKey = String.fromEnvironment('SUPABASE_PUBLISHABLE_KEY');
+
+class Cloud {
+  static bool get enabled => supabaseKey.isNotEmpty;
+  static SupabaseClient get client => Supabase.instance.client;
+  static User? get user => enabled ? client.auth.currentUser : null;
+
+  static Future<void> init() async {
+    if (!enabled) return;
+    await Supabase.initialize(url: supabaseUrl, anonKey: supabaseKey);
+  }
+
+  static Future<void> signIn(String email, String password) =>
+      client.auth.signInWithPassword(email: email.trim(), password: password);
+
+  static Future<void> signUp(String email, String password) =>
+      client.auth.signUp(email: email.trim(), password: password);
+
+  static Future<void> signOut() => client.auth.signOut();
+
+  static Future<List<Idea>> list(String userId) async {
+    final rows = await client.from('ideas').select().eq('user_id', userId);
+    return (rows as List).map((r) => Idea.fromCloud(Map<String, dynamic>.from(r))).toList();
+  }
+
+  static Future<void> upsert(String userId, Idea idea) =>
+      client.from('ideas').upsert(idea.toCloud(userId));
+
+  static Future<void> delete(String userId, String id) =>
+      client.from('ideas').delete().eq('id', id).eq('user_id', userId);
+
+  /// Uploads local ideas the cloud does not have yet and pulls cloud ideas the
+  /// device does not have. Nothing is ever deleted by this step.
+  static Future<List<Idea>> sync(String userId, List<Idea> local) async {
+    final remote = await list(userId);
+    final remoteIds = remote.map((i) => i.id).toSet();
+    for (final i in local.where((i) => !remoteIds.contains(i.id))) {
+      await upsert(userId, i);
+    }
+    final localIds = local.map((i) => i.id).toSet();
+    return [...local, ...remote.where((i) => !localIds.contains(i.id))];
+  }
+
+  static Future<String> askCoach(String prompt, String ideaContext) async {
+    final res = await client.functions
+        .invoke('idea-coach', body: {'prompt': prompt, 'ideaContext': ideaContext});
+    final data = res.data;
+    final text = data is Map ? (data['text'] ?? '').toString() : '';
+    if (text.trim().isEmpty) {
+      final err = data is Map ? (data['error'] ?? '').toString() : '';
+      throw Exception(err.isEmpty ? 'The AI service returned an empty response.' : err);
+    }
+    return text;
+  }
+}
