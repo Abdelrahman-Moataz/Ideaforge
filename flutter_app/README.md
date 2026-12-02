@@ -38,3 +38,7 @@ flutter build apk --release --dart-define=SUPABASE_PUBLISHABLE_KEY=<key>
 
 - The Android APK was not built or run (no Android SDK in the build environment). The Android project is generated and the code is shared with web.
 - Cloud sign-in, sync and the AI coach need the publishable key and a deployed `idea-coach` function. Until the key is set, the app runs in local-only mode.
+
+## Android APK
+
+GitHub Actions (`flutter_app/ci/flutter-apk.yml.txt (copy it to .github/workflows/flutter-apk.yml)`) builds the APK on every push to the `flutter` branch, or by hand from the Actions tab (Run workflow). The file is attached to the `latest-apk` release: https://github.com/Abdelrahman-Moataz/Ideaforge/releases/tag/latest-apk . It is signed with the debug key, so it is for testing, not the Play Store. The Supabase publishable key comes from the repository secret `SUPABASE_PUBLISHABLE_KEY`.
