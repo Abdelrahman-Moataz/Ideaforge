@@ -1,5 +1,10 @@
 # IdeaForge — Kotlin Android App
 
+> **Flutter version (Android + web)**
+> - Web app: https://abdelrahman-moataz.github.io/Ideaforge/
+> - Android APK (debug-signed, for testing): https://github.com/Abdelrahman-Moataz/Ideaforge/releases/download/latest-apk/ideaforge.apk
+> - Code: [`flutter_app/`](flutter_app) on branch `flutter`
+
 IdeaForge is a native Android MVP built with Kotlin and Jetpack Compose for capturing ideas and turning them into actionable plans.
 
 ## Included

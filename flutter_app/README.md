@@ -1,5 +1,10 @@
 # IdeaForge (Flutter)
 
+> **Flutter version (Android + web)**
+> - Web app: https://abdelrahman-moataz.github.io/Ideaforge/
+> - Android APK (debug-signed, for testing): https://github.com/Abdelrahman-Moataz/Ideaforge/releases/download/latest-apk/ideaforge.apk
+> - Code: [`flutter_app/`](flutter_app) on branch `flutter`
+
 Flutter port of the Kotlin/Compose Android app in `../app`. One codebase for Android and web. The original Android code is untouched on `main`.
 
 ## Screens
@@ -41,4 +46,4 @@ flutter build apk --release --dart-define=SUPABASE_PUBLISHABLE_KEY=<key>
 
 ## Android APK
 
-GitHub Actions (`flutter_app/ci/flutter-apk.yml.txt (copy it to .github/workflows/flutter-apk.yml)`) builds the APK on every push to the `flutter` branch, or by hand from the Actions tab (Run workflow). The file is attached to the `latest-apk` release: https://github.com/Abdelrahman-Moataz/Ideaforge/releases/tag/latest-apk . It is signed with the debug key, so it is for testing, not the Play Store. The Supabase publishable key comes from the repository secret `SUPABASE_PUBLISHABLE_KEY`.
+The current APK is built by hand and published at https://github.com/Abdelrahman-Moataz/Ideaforge/releases/tag/latest-apk . A GitHub Actions template for automatic builds is in `flutter_app/ci/flutter-apk.yml.txt`; copy it to `.github/workflows/flutter-apk.yml` to enable it (it needs the repository secret `SUPABASE_PUBLISHABLE_KEY`). The APK is signed with the debug key, so it is for testing, not the Play Store.
