@@ -1,11 +1,11 @@
 {
-    "name": "myapp",
-    "short_name": "myapp",
+    "name": "SeedRoad",
+    "short_name": "SeedRoad",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#0A1512",
+    "theme_color": "#0A1512",
+    "description": "SeedRoad: take a startup idea from first seed to launch.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [
