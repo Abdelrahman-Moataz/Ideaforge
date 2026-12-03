@@ -15,6 +15,33 @@ class _AssistantScreenState extends State<AssistantScreen> {
   final _prompt = TextEditingController();
   String _response = '';
   bool _loading = false;
+  String _lastPrompt = '';
+  String _lastCtx = '';
+
+  // The server caps each reply, so a long answer can stop mid-sentence.
+  // We ask for a compact answer, and offer "Continue" when it looks cut off.
+  static const _brief =
+      '\n\n(Keep the whole answer under about 350 words. Use short sections and finish every sentence.)';
+
+  bool get _looksCut {
+    final t = _response.trimRight();
+    if (t.length < 400) return false;
+    return !RegExp(r'[.!?)"\u201d`*]$').hasMatch(t) || t.endsWith('-') || t.endsWith(':');
+  }
+
+  Future<void> _continue() async {
+    setState(() => _loading = true);
+    try {
+      final tail = _response.length > 1200 ? _response.substring(_response.length - 1200) : _response;
+      final more = await Cloud.askCoach(
+          'Continue exactly where the answer below stopped. Do not repeat anything. Finish the unfinished sentence first, then complete the remaining points briefly.\n\nEnd of answer so far:\n$tail',
+          _lastCtx);
+      _response = '${_response.trimRight()} $more';
+    } catch (e) {
+      _response += '\n\n(Could not load the rest: ${e.toString().replaceFirst('Exception: ', '')})';
+    }
+    if (mounted) setState(() => _loading = false);
+  }
 
   Future<void> _ask() async {
     if (_prompt.text.trim().isEmpty) {
@@ -34,7 +61,9 @@ class _AssistantScreenState extends State<AssistantScreen> {
       final ctx = ideas.isEmpty
           ? ''
           : 'Idea: ${ideas.first.name}\nProblem: ${ideas.first.problem}\nAudience: ${ideas.first.audience}\nSolution: ${ideas.first.solution}\nCategory: ${ideas.first.category}';
-      final text = await Cloud.askCoach(_prompt.text.trim(), ctx);
+      _lastPrompt = _prompt.text.trim();
+      _lastCtx = ctx;
+      final text = await Cloud.askCoach(_lastPrompt + _brief, ctx);
       _response = text;
     } catch (e) {
       _response =
@@ -112,6 +141,14 @@ class _AssistantScreenState extends State<AssistantScreen> {
                         code: const TextStyle(fontFamily: 'monospace', fontSize: 13, backgroundColor: kBg),
                       ),
                     ),
+                    if (_looksCut && !_loading) ...[
+                      const SizedBox(height: 12),
+                      OutlinedButton.icon(
+                        onPressed: _continue,
+                        icon: const Icon(Icons.more_horiz),
+                        label: const Text('The answer looks cut off. Continue'),
+                      ),
+                    ],
                   ]),
                 ),
               ],
