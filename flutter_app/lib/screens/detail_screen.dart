@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import '../cloud.dart';
 import '../models.dart';
 import 'assistant_screen.dart';
+import 'validate_screen.dart';
 import '../app_state.dart';
 import '../theme.dart';
 
@@ -79,7 +80,7 @@ class _DetailScreenState extends State<DetailScreen> {
                     const SizedBox(width: 10),
                     Expanded(
                       child: OutlinedButton.icon(
-                        onPressed: _generating || !Cloud.enabled || !state.signedIn ? null : () => _regenerate(idea),
+                        onPressed: _generating || !Cloud.enabled ? null : () => _regenerate(idea),
                         icon: _generating
                             ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
                             : const Icon(Icons.auto_awesome, size: 18),
@@ -87,12 +88,39 @@ class _DetailScreenState extends State<DetailScreen> {
                       ),
                     ),
                   ]),
-                  if (!state.signedIn)
-                    const Padding(
-                      padding: EdgeInsets.only(top: 6),
-                      child: Text('Sign in to get AI-written tasks.', style: TextStyle(color: kMuted, fontSize: 12)),
+                  const SizedBox(height: 10),
+                  Row(children: [
+                    Expanded(
+                      child: FilledButton.icon(
+                        onPressed: !Cloud.enabled
+                            ? null
+                            : () => Navigator.of(context).push(MaterialPageRoute(
+                                builder: (_) => ValidateScreen(state: state, idea: idea))),
+                        icon: const Icon(Icons.fact_check_outlined, size: 18),
+                        label: const Text('Check this idea'),
+                      ),
                     ),
+                    const SizedBox(width: 10),
+                    OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(minimumSize: const Size(110, 50)),
+                      onPressed: () {
+                        final b = StringBuffer('# ${idea.name}\n\nProblem: ${idea.problem}\n');
+                        if (idea.audience.isNotEmpty) b.writeln('Customer: ${idea.audience}');
+                        if (idea.solution.isNotEmpty) b.writeln('Solution: ${idea.solution}');
+                        b.writeln('\nRoadmap:');
+                        for (final t in idea.tasks) {
+                          b.writeln('${t.done ? '[x]' : '[ ]'} ${t.title}${t.description.isEmpty ? '' : ' - ${t.description}'}');
+                        }
+                        Clipboard.setData(ClipboardData(text: b.toString()));
+                        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Plan copied.')));
+                      },
+                      icon: const Icon(Icons.copy, size: 16),
+                      label: const Text('Copy plan'),
+                    ),
+                  ]),
                   const SizedBox(height: 18),
+                  _StageTrack(progress: idea.progress),
+                  const SizedBox(height: 16),
                   Row(children: [
                     Expanded(
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -182,5 +210,36 @@ class _DetailScreenState extends State<DetailScreen> {
         );
       },
     );
+  }
+}
+
+/// Seed, Sprout, Build, Launch: where the idea is on its road, from roadmap progress.
+class _StageTrack extends StatelessWidget {
+  final int progress;
+  const _StageTrack({required this.progress});
+  @override
+  Widget build(BuildContext context) {
+    const names = ['Seed', 'Sprout', 'Build', 'Launch'];
+    final cur = progress >= 100 ? 3 : (progress >= 60 ? 2 : (progress >= 25 ? 1 : 0));
+    return Row(children: [
+      for (var i = 0; i < names.length; i++) ...[
+        Expanded(
+          child: Column(children: [
+            Container(
+              height: 8,
+              decoration: BoxDecoration(
+                  color: i <= cur ? kAccent : kPanel, borderRadius: BorderRadius.circular(4)),
+            ),
+            const SizedBox(height: 5),
+            Text(names[i],
+                style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: i == cur ? FontWeight.w800 : FontWeight.w500,
+                    color: i == cur ? kAccent : kMuted)),
+          ]),
+        ),
+        if (i < names.length - 1) const SizedBox(width: 6),
+      ]
+    ]);
   }
 }

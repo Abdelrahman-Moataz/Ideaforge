@@ -28,8 +28,8 @@ class HomeScreen extends StatelessWidget {
                 LogoBadge(),
                 SizedBox(width: 12),
                 Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('IdeaForge', style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
-                  Text('From idea to reality', style: TextStyle(color: kMuted)),
+                  Text('SeedRoad', style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
+                  Text('From first seed to launch', style: TextStyle(color: kMuted)),
                 ]),
               ]),
               const SizedBox(height: 16),
@@ -39,10 +39,10 @@ class HomeScreen extends StatelessWidget {
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   const Caption('YOUR NEXT BIG THING'),
                   const SizedBox(height: 10),
-                  const Text('Every great product starts with an idea.',
+                  const Text('Every great product starts as a seed.',
                       style: TextStyle(fontSize: 27, fontWeight: FontWeight.bold, height: 1.2)),
                   const SizedBox(height: 8),
-                  const Text('Capture it. Test it. Build it.', style: TextStyle(color: kMuted)),
+                  const Text('Capture it. Check it. Grow it.', style: TextStyle(color: kMuted)),
                   const SizedBox(height: 18),
                   FilledButton.icon(
                     onPressed: () => _open(context, CreateScreen(state: state)),

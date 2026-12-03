@@ -21,7 +21,7 @@ class ProfileScreen extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
             children: [
               const Text('Profile', style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold)),
-              const Text('Your IdeaForge workspace', style: TextStyle(color: kMuted)),
+              const Text('Your SeedRoad workspace', style: TextStyle(color: kMuted)),
               const SizedBox(height: 16),
               Panel(
                 radius: 20,
@@ -67,7 +67,7 @@ class ProfileScreen extends StatelessWidget {
               const Text('Settings & capabilities', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
               const SizedBox(height: 8),
               const Text(
-                  'IdeaForge uses Supabase authentication and cloud features. AI coaching requires the deployed idea-coach Edge Function and a server-side AI provider key.',
+                  'SeedRoad uses Supabase authentication and cloud features. AI coaching requires the deployed idea-coach Edge Function and a server-side AI provider key.',
                   style: TextStyle(color: kMuted)),
               if (state.cloudMessage.isNotEmpty) ...[
                 const SizedBox(height: 10),

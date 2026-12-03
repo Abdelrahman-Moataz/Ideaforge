@@ -74,8 +74,8 @@ class _AssistantScreenState extends State<AssistantScreen> {
       setState(() => _response = 'Describe your idea or ask a specific question first.');
       return;
     }
-    if (!Cloud.enabled || !widget.state.signedIn) {
-      setState(() => _response = 'Sign in to use the AI coach. It runs through your account.');
+    if (!Cloud.enabled) {
+      setState(() => _response = 'The AI coach is not set up in this build.');
       return;
     }
     HapticFeedback.lightImpact();

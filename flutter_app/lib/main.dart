@@ -10,17 +10,17 @@ Future<void> main() async {
   await Cloud.init();
   final state = AppState();
   await state.load();
-  runApp(IdeaForgeApp(state: state));
+  runApp(SeedRoadApp(state: state));
 }
 
-class IdeaForgeApp extends StatelessWidget {
+class SeedRoadApp extends StatelessWidget {
   final AppState state;
-  const IdeaForgeApp({super.key, required this.state});
+  const SeedRoadApp({super.key, required this.state});
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'IdeaForge',
+      title: 'SeedRoad',
       debugShowCheckedModeBanner: false,
       theme: buildTheme(),
       themeMode: ThemeMode.dark,

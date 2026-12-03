@@ -60,9 +60,9 @@ class Cloud {
     return [...local, ...remote.where((i) => !localIds.contains(i.id))];
   }
 
-  static Future<String> askCoach(String prompt, String ideaContext) async {
+  static Future<String> askCoach(String prompt, String ideaContext, {int tries = 3}) async {
     Object? last;
-    for (var attempt = 0; attempt < 3; attempt++) {
+    for (var attempt = 0; attempt < tries; attempt++) {
       try {
         final res = await client.functions
             .invoke('idea-coach', body: {'prompt': prompt, 'ideaContext': ideaContext});
@@ -106,6 +106,21 @@ class Cloud {
     } catch (_) {
       return null;
     }
+  }
+
+  /// Asks the AI to check an idea. Compact flat JSON so a capped reply still parses.
+  static Future<Validation?> validate(Idea idea) async {
+    for (var attempt = 0; attempt < 6; attempt++) {
+      try {
+        final text = await askCoach(
+            'Rate this startup idea critically. Reply ONLY with JSON: {"verdict":"Refine","summary":"..","s_problem":6,"s_market":7,"s_competition":4,"s_feasibility":6,"s_money":5,"r_problem":"..","r_market":"..","r_competition":"..","r_feasibility":"..","r_money":"..","competitors":["Name: gap"],"risks":["..",".."],"experiment":".."} Verdict Go/Refine/Pivot. Scores 1-10 (competition: high means lots of room). Real competitors only. Short strings.',
+            idea.checkContext,
+            tries: 1);
+        final v = Validation.parse(text);
+        if (v != null) return v;
+      } catch (_) {}
+    }
+    return null;
   }
 
   // ---- saved AI conversations (table coach_history, see supabase/coach_history.sql)

@@ -1,5 +1,7 @@
 # IdeaForge — Kotlin Android App
 
+> The Flutter version on branch `flutter` has been renamed **SeedRoad** (new logo, idea check, stage track). See [`flutter_app/README.md`](flutter_app/README.md). This page describes the original Kotlin app, which is unchanged.
+
 > **Flutter version (Android + web)**
 > - Web app: https://abdelrahman-moataz.github.io/Ideaforge/
 > - Android APK (debug-signed, for testing): https://github.com/Abdelrahman-Moataz/Ideaforge/releases/download/latest-apk/ideaforge.apk

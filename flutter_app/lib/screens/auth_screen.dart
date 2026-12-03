@@ -138,7 +138,7 @@ class _AuthScreenState extends State<AuthScreen> {
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [Color(0xFF1B1A45), kBg],
+            colors: [Color(0xFF123027), kBg],
           ),
         ),
         child: SafeArea(
@@ -149,7 +149,7 @@ class _AuthScreenState extends State<AuthScreen> {
                 const Center(child: LogoBadge(size: 68)),
                 const SizedBox(height: 18),
                 const Center(
-                  child: Text('IdeaForge',
+                  child: Text('SeedRoad',
                       style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800)),
                 ),
                 const SizedBox(height: 6),
