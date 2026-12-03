@@ -41,7 +41,7 @@ class _ValidateScreenState extends State<ValidateScreen> {
     if (v == null) {
       setState(() {
         _loading = false;
-        _error = 'The AI did not return a usable check. This is usually a short outage of the free AI model. Try again.';
+        _error = 'The AI is busy right now and could not finish the check. Please try again in a moment.';
       });
       return;
     }

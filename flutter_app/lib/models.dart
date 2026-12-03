@@ -155,7 +155,7 @@ List<Idea> decodeIdeas(String raw) =>
 
 extension IdeaContext on Idea {
   /// Everything the AI coach should know about this idea, rebuilt on every request.
-  /// Short context for the idea check (long contexts make the free model return nothing).
+  /// Short context for the idea check (long contexts can make the AI return nothing).
   String get checkContext => [
         'Idea: $name',
         'Problem: $problem',

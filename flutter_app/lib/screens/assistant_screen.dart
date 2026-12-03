@@ -95,7 +95,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
           ideaId: idea?.id ?? '', ideaName: idea?.name ?? '', prompt: _lastPrompt, answer: text));
     } catch (e) {
       _response =
-          "I couldn't reach the AI coach right now. Try again in a moment.\n\nDetails: ${e.toString().replaceFirst('Exception: ', '')}";
+          "The AI is busy right now. Please try again in a moment.";
     }
     if (mounted) setState(() => _loading = false);
   }
