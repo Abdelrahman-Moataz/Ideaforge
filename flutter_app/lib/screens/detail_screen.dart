@@ -5,6 +5,8 @@ import '../models.dart';
 import 'assistant_screen.dart';
 import 'validate_screen.dart';
 import 'edit_screen.dart';
+import '../export.dart';
+import '../notifier.dart';
 import '../app_state.dart';
 import '../theme.dart';
 
@@ -34,6 +36,14 @@ class _DetailScreenState extends State<DetailScreen> {
     setState(() => _generating = false);
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         content: Text(fresh == null ? 'The AI could not build a plan right now. Try again.' : 'New AI task plan added.')));
+  }
+
+  Future<void> _export(Future<void> Function() f, String kind) async {
+    try {
+      await f();
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$kind export failed. Try again.')));
+    }
   }
 
   String _dueLabel(RoadmapTask t) {
@@ -77,6 +87,7 @@ class _DetailScreenState extends State<DetailScreen> {
         ),
       ),
     );
+    if (ok == true && due != null) await Notifier.requestPermission();
     if (ok == true && c.text.trim().isNotEmpty) await state.addTask(idea, c.text.trim(), dueAt: due);
   }
 
@@ -174,6 +185,24 @@ class _DetailScreenState extends State<DetailScreen> {
                       label: const Text('Copy plan'),
                     ),
                   ]),
+                  const SizedBox(height: 10),
+                  Row(children: [
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: () => _export(() => exportPdf(idea), 'PDF'),
+                        icon: const Icon(Icons.picture_as_pdf_outlined, size: 18),
+                        label: const Text('Download PDF'),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: () => _export(() => exportXlsx([idea], '${idea.name}_plan'), 'Excel'),
+                        icon: const Icon(Icons.table_chart_outlined, size: 18),
+                        label: const Text('Download Excel'),
+                      ),
+                    ),
+                  ]),
                   const SizedBox(height: 18),
                   _StageTrack(progress: idea.progress),
                   const SizedBox(height: 16),
@@ -238,7 +267,10 @@ class _DetailScreenState extends State<DetailScreen> {
                                   initialDate: t.dueAt != null ? DateTime.fromMillisecondsSinceEpoch(t.dueAt!) : now,
                                   firstDate: now.subtract(const Duration(days: 365)),
                                   lastDate: now.add(const Duration(days: 3650)));
-                              if (d != null) await state.setDue(idea, t.id, DateTime(d.year, d.month, d.day).millisecondsSinceEpoch);
+                              if (d != null) {
+                                await Notifier.requestPermission();
+                                await state.setDue(idea, t.id, DateTime(d.year, d.month, d.day).millisecondsSinceEpoch);
+                              }
                             } else if (v == 'clear') {
                               await state.setDue(idea, t.id, null);
                             } else if (v == 'delete') {

@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../export.dart';
+import '../notifier.dart';
 import '../app_state.dart';
 import '../cloud.dart';
 import '../theme.dart';
@@ -74,6 +76,28 @@ class ProfileScreen extends StatelessWidget {
                 Text(state.cloudMessage, style: const TextStyle(color: kMuted, fontSize: 12)),
               ],
               const SizedBox(height: 20),
+              OutlinedButton.icon(
+                onPressed: state.ideas.isEmpty ? null : () => exportXlsx(state.ideas, 'SeedRoad_all_ideas'),
+                icon: const Icon(Icons.table_chart_outlined, size: 18),
+                label: const Text('Export all ideas to Excel'),
+              ),
+              const SizedBox(height: 10),
+              if (Notifier.supported) ...[
+                OutlinedButton.icon(
+                  onPressed: () async {
+                    final ok = await Notifier.requestPermission();
+                    await Notifier.sync(state.ideas);
+                    if (ok) await Notifier.test();
+                    if (context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                          content: Text(ok ? 'Reminders are on.' : 'Notifications are blocked. Enable them in Android settings.')));
+                    }
+                  },
+                  icon: const Icon(Icons.notifications_active_outlined, size: 18),
+                  label: const Text('Turn on / test reminders'),
+                ),
+                const SizedBox(height: 10),
+              ],
               if (state.signedIn) ...[
                 OutlinedButton.icon(
                   onPressed: () async {

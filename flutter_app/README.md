@@ -33,6 +33,8 @@ Built after reading what users of idea validators and business-plan apps complai
 - Due soon panel across all ideas.
 - Search your ideas and filter by All / In progress / Done / Not started.
 - Sync now button: pushes every local idea to your account and pulls missing ones.
+- Task reminders (Android): a local notification at 9:00 the day before and on the due day. Works with the app closed.
+- Download an idea plan as PDF or Excel, or all ideas to one Excel file.
 - New logo: a road winding up to a sprout. New green palette.
 
 ## What is ported

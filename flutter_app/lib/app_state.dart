@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'cloud.dart';
 import 'models.dart';
+import 'notifier.dart';
 
 /// Local-first store: ideas always live on the device (shared_preferences,
 /// browser storage on web). When signed in, they are also synced to Supabase.
@@ -46,6 +47,7 @@ class AppState extends ChangeNotifier {
   Future<void> _persist() async {
     await _prefs.setString(_key, encodeIdeas(ideas));
     notifyListeners();
+    Notifier.sync(ideas);
   }
 
   Future<void> syncCloud() async {
