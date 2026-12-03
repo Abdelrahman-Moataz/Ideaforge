@@ -92,7 +92,13 @@ class AppState extends ChangeNotifier {
     await syncCloud();
   }
 
-  Future<void> signUp(String email, String password) => Cloud.signUp(email, password);
+  Future<bool> signUp(String email, String password) async {
+    final inNow = await Cloud.signUp(email, password);
+    if (inNow) {
+      await signIn(email, password);
+    }
+    return inNow;
+  }
 
   void continueAsGuest() {
     guest = true;
