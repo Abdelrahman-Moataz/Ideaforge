@@ -116,3 +116,64 @@ class Idea {
 String encodeIdeas(List<Idea> ideas) => jsonEncode(ideas.map((i) => i.toJson()).toList());
 List<Idea> decodeIdeas(String raw) =>
     (jsonDecode(raw) as List).map((e) => Idea.fromJson(Map<String, dynamic>.from(e))).toList();
+
+
+extension IdeaContext on Idea {
+  /// Everything the AI coach should know about this idea, rebuilt on every request.
+  String get aiContext {
+    final done = tasks.where((t) => t.done).map((t) => t.title).toList();
+    final todo = tasks.where((t) => !t.done).map((t) => t.title).toList();
+    return [
+      'Idea: $name',
+      'Problem: $problem',
+      if (audience.isNotEmpty) 'Target customer: $audience',
+      if (solution.isNotEmpty) 'Proposed solution: $solution',
+      'Category: $category',
+      'Stage: $stage',
+      if (notes.isNotEmpty) 'Extra details:\n$notes',
+      if (done.isNotEmpty) 'Tasks already done: ${done.join('; ')}',
+      if (todo.isNotEmpty) 'Tasks still to do: ${todo.join('; ')}',
+    ].join('\n');
+  }
+}
+
+class HistoryItem {
+  final String id;
+  final String ideaId;
+  final String ideaName;
+  final String prompt;
+  final String answer;
+  final int createdAt;
+  HistoryItem({String? id, this.ideaId = '', this.ideaName = '', required this.prompt, required this.answer, int? createdAt})
+      : id = id ?? _uuid.v4(),
+        createdAt = createdAt ?? DateTime.now().millisecondsSinceEpoch;
+
+  Map<String, dynamic> toJson() => {
+        'id': id, 'ideaId': ideaId, 'ideaName': ideaName, 'prompt': prompt,
+        'answer': answer, 'createdAt': createdAt,
+      };
+
+  factory HistoryItem.fromJson(Map<String, dynamic> j) => HistoryItem(
+        id: j['id'].toString(),
+        ideaId: (j['ideaId'] ?? '').toString(),
+        ideaName: (j['ideaName'] ?? '').toString(),
+        prompt: (j['prompt'] ?? '').toString(),
+        answer: (j['answer'] ?? '').toString(),
+        createdAt: (j['createdAt'] as num?)?.toInt(),
+      );
+
+  Map<String, dynamic> toCloud(String userId) => {
+        'id': id, 'user_id': userId, 'idea_id': ideaId, 'idea_name': ideaName,
+        'prompt': prompt, 'answer': answer,
+        'created_at': DateTime.fromMillisecondsSinceEpoch(createdAt, isUtc: true).toIso8601String(),
+      };
+
+  factory HistoryItem.fromCloud(Map<String, dynamic> j) => HistoryItem(
+        id: j['id'].toString(),
+        ideaId: (j['idea_id'] ?? '').toString(),
+        ideaName: (j['idea_name'] ?? '').toString(),
+        prompt: (j['prompt'] ?? '').toString(),
+        answer: (j['answer'] ?? '').toString(),
+        createdAt: DateTime.tryParse((j['created_at'] ?? '').toString())?.millisecondsSinceEpoch,
+      );
+}
