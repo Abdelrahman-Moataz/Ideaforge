@@ -74,6 +74,19 @@ class ProfileScreen extends StatelessWidget {
                 Text(state.cloudMessage, style: const TextStyle(color: kMuted, fontSize: 12)),
               ],
               const SizedBox(height: 20),
+              if (state.signedIn) ...[
+                OutlinedButton.icon(
+                  onPressed: () async {
+                    await state.syncCloud();
+                    if (context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(state.cloudMessage)));
+                    }
+                  },
+                  icon: const Icon(Icons.sync, size: 18),
+                  label: const Text('Sync now'),
+                ),
+                const SizedBox(height: 10),
+              ],
               if (state.signedIn)
                 OutlinedButton(
                   onPressed: () async {

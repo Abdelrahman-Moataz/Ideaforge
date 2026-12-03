@@ -4,6 +4,7 @@ import '../cloud.dart';
 import '../models.dart';
 import 'assistant_screen.dart';
 import 'validate_screen.dart';
+import 'edit_screen.dart';
 import '../app_state.dart';
 import '../theme.dart';
 
@@ -35,6 +36,50 @@ class _DetailScreenState extends State<DetailScreen> {
         content: Text(fresh == null ? 'The AI could not build a plan right now. Try again.' : 'New AI task plan added.')));
   }
 
+  String _dueLabel(RoadmapTask t) {
+    final d = t.daysLeft!;
+    if (t.done) return 'Done';
+    if (d < 0) return 'Overdue by ${-d} day${d == -1 ? '' : 's'}';
+    if (d == 0) return 'Due today';
+    if (d == 1) return 'Due tomorrow';
+    final dt = DateTime.fromMillisecondsSinceEpoch(t.dueAt!);
+    return 'Due ${dt.day}/${dt.month} (in $d days)';
+  }
+
+  Future<void> _addTask(Idea idea) async {
+    final c = TextEditingController();
+    int? due;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, set) => AlertDialog(
+          title: const Text('New task'),
+          content: Column(mainAxisSize: MainAxisSize.min, children: [
+            TextField(controller: c, autofocus: true, decoration: const InputDecoration(hintText: 'What needs to be done?')),
+            const SizedBox(height: 12),
+            OutlinedButton.icon(
+              onPressed: () async {
+                final now = DateTime.now();
+                final d = await showDatePicker(
+                    context: ctx, initialDate: now, firstDate: now, lastDate: now.add(const Duration(days: 3650)));
+                if (d != null) set(() => due = DateTime(d.year, d.month, d.day).millisecondsSinceEpoch);
+              },
+              icon: const Icon(Icons.event, size: 18),
+              label: Text(due == null
+                  ? 'Add a due date (optional)'
+                  : 'Due ${DateTime.fromMillisecondsSinceEpoch(due!).day}/${DateTime.fromMillisecondsSinceEpoch(due!).month}'),
+            ),
+          ]),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+            TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Add')),
+          ],
+        ),
+      ),
+    );
+    if (ok == true && c.text.trim().isNotEmpty) await state.addTask(idea, c.text.trim(), dueAt: due);
+  }
+
   Widget _section(String title, String body) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Caption(title),
         const SizedBox(height: 6),
@@ -51,7 +96,18 @@ class _DetailScreenState extends State<DetailScreen> {
         final idea = matches.first;
         final done = idea.tasks.where((t) => t.done).length;
         return Scaffold(
-          appBar: AppBar(title: const Text('Workspace'), titleTextStyle: const TextStyle(color: kAccent, fontSize: 16)),
+          appBar: AppBar(
+            title: const Text('Workspace'),
+            titleTextStyle: const TextStyle(color: kAccent, fontSize: 16),
+            actions: [
+              IconButton(
+                tooltip: 'Edit idea',
+                icon: const Icon(Icons.edit_outlined),
+                onPressed: () => Navigator.of(context)
+                    .push(MaterialPageRoute(builder: (_) => EditScreen(state: state, idea: idea))),
+              ),
+            ],
+          ),
           body: SafeArea(
             child: CenteredPage(
               child: ListView(
@@ -162,11 +218,49 @@ class _DetailScreenState extends State<DetailScreen> {
                                   color: t.done ? kMuted : null)),
                           if (t.description.isNotEmpty)
                             Text(t.description, style: const TextStyle(color: kMuted, fontSize: 12)),
+                          if (t.dueAt != null)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 3),
+                              child: Text(_dueLabel(t),
+                                  style: TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w600,
+                                      color: t.done ? kMuted : (t.overdue ? const Color(0xFFFF7A7A) : const Color(0xFFF5C451)))),
+                            ),
                         ])),
+                        PopupMenuButton<String>(
+                          icon: const Icon(Icons.more_vert, size: 20, color: kMuted),
+                          onSelected: (v) async {
+                            if (v == 'due') {
+                              final now = DateTime.now();
+                              final d = await showDatePicker(
+                                  context: context,
+                                  initialDate: t.dueAt != null ? DateTime.fromMillisecondsSinceEpoch(t.dueAt!) : now,
+                                  firstDate: now.subtract(const Duration(days: 365)),
+                                  lastDate: now.add(const Duration(days: 3650)));
+                              if (d != null) await state.setDue(idea, t.id, DateTime(d.year, d.month, d.day).millisecondsSinceEpoch);
+                            } else if (v == 'clear') {
+                              await state.setDue(idea, t.id, null);
+                            } else if (v == 'delete') {
+                              await state.removeTask(idea, t.id);
+                            }
+                          },
+                          itemBuilder: (_) => [
+                            const PopupMenuItem(value: 'due', child: Text('Set due date')),
+                            if (t.dueAt != null) const PopupMenuItem(value: 'clear', child: Text('Clear due date')),
+                            const PopupMenuItem(value: 'delete', child: Text('Delete task')),
+                          ],
+                        ),
                       ]),
                     ),
                     const SizedBox(height: 10),
                   ],
+                  OutlinedButton.icon(
+                    onPressed: () => _addTask(idea),
+                    icon: const Icon(Icons.add, size: 18),
+                    label: const Text('Add a task'),
+                  ),
+                  const SizedBox(height: 10),
                   if (idea.tasks.isNotEmpty && done == idea.tasks.length) ...[
                     const SizedBox(height: 4),
                     Panel(

@@ -27,6 +27,12 @@ Built after reading what users of idea validators and business-plan apps complai
 - **Seed, Sprout, Build, Launch** stage track on every idea, driven by roadmap progress.
 - **No login needed to use the AI** (guest mode works). An account is only for syncing.
 - Copy the plan or the check as text. Every check is saved to History.
+- Edit any idea after saving it (name, problem, customer, solution, category, stage, notes).
+- Add your own tasks, delete tasks, and set a due date per task. Late tasks show in red.
+- Progress insights on home: tasks done, done this week, day streak, overdue count, 7-day chart.
+- Due soon panel across all ideas.
+- Search your ideas and filter by All / In progress / Done / Not started.
+- Sync now button: pushes every local idea to your account and pulls missing ones.
 - New logo: a road winding up to a sprout. New green palette.
 
 ## What is ported

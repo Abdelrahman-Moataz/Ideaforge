@@ -8,20 +8,47 @@ class RoadmapTask {
   final String title;
   final String description;
   final bool done;
-  RoadmapTask({String? id, required this.title, this.description = '', this.done = false})
+  final int? dueAt; // ms since epoch, local midnight of the due day
+  final int? doneAt; // ms since epoch when it was ticked off
+  RoadmapTask({String? id, required this.title, this.description = '', this.done = false, this.dueAt, this.doneAt})
       : id = id ?? _uuid.v4();
 
-  RoadmapTask copyWith({bool? done}) =>
-      RoadmapTask(id: id, title: title, description: description, done: done ?? this.done);
+  RoadmapTask copyWith({bool? done, int? dueAt, bool clearDue = false}) => RoadmapTask(
+      id: id,
+      title: title,
+      description: description,
+      done: done ?? this.done,
+      dueAt: clearDue ? null : (dueAt ?? this.dueAt),
+      doneAt: done == null ? doneAt : (done ? DateTime.now().millisecondsSinceEpoch : null));
 
-  Map<String, dynamic> toJson() =>
-      {'id': id, 'title': title, 'description': description, 'done': done};
+  bool get overdue {
+    if (done || dueAt == null) return false;
+    final n = DateTime.now();
+    return dueAt! < DateTime(n.year, n.month, n.day).millisecondsSinceEpoch;
+  }
+
+  /// Days until due (negative when late); null when no due date.
+  int? get daysLeft {
+    if (dueAt == null) return null;
+    final n = DateTime.now();
+    final today = DateTime(n.year, n.month, n.day);
+    final d = DateTime.fromMillisecondsSinceEpoch(dueAt!);
+    return DateTime(d.year, d.month, d.day).difference(today).inDays;
+  }
+
+  Map<String, dynamic> toJson() => {
+        'id': id, 'title': title, 'description': description, 'done': done,
+        if (dueAt != null) 'dueAt': dueAt,
+        if (doneAt != null) 'doneAt': doneAt,
+      };
 
   factory RoadmapTask.fromJson(Map<String, dynamic> j) => RoadmapTask(
         id: (j['id'] ?? _uuid.v4()).toString(),
         title: (j['title'] ?? '').toString(),
         description: (j['description'] ?? '').toString(),
         done: j['done'] == true,
+        dueAt: (j['dueAt'] as num?)?.toInt(),
+        doneAt: (j['doneAt'] as num?)?.toInt(),
       );
 }
 
@@ -64,9 +91,17 @@ class Idea {
   int get progress =>
       tasks.isEmpty ? 0 : tasks.where((t) => t.done).length * 100 ~/ tasks.length;
 
-  Idea withTasks(List<RoadmapTask> t) => Idea(
-      id: id, name: name, problem: problem, audience: audience, solution: solution,
-      category: category, createdAt: createdAt, stage: stage, tasks: t, notes: notes);
+  Idea withTasks(List<RoadmapTask> t) => copyWith(tasks: t);
+
+  Idea copyWith({
+    String? name, String? problem, String? audience, String? solution,
+    String? category, String? stage, List<RoadmapTask>? tasks, String? notes,
+  }) =>
+      Idea(
+          id: id, name: name ?? this.name, problem: problem ?? this.problem,
+          audience: audience ?? this.audience, solution: solution ?? this.solution,
+          category: category ?? this.category, createdAt: createdAt, stage: stage ?? this.stage,
+          tasks: tasks ?? this.tasks, notes: notes ?? this.notes);
 
   Map<String, dynamic> toJson() => {
         'id': id, 'name': name, 'problem': problem, 'audience': audience,
@@ -262,5 +297,40 @@ class Validation {
     if (experiment.isNotEmpty) sb.writeln('\n### First cheap experiment\n$experiment');
     sb.writeln('\n_AI estimate, not live market data. Verify competitors yourself._');
     return sb.toString();
+  }
+}
+
+/// Numbers for the Insights card, computed from ideas and their task timestamps.
+class Insights {
+  final int ideas, tasksTotal, tasksDone, doneThisWeek, streak, overdue;
+  final List<int> last7; // oldest first, tasks completed per day
+  Insights._(this.ideas, this.tasksTotal, this.tasksDone, this.doneThisWeek, this.streak, this.overdue, this.last7);
+
+  factory Insights.of(List<Idea> ideas) {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final perDay = <int, int>{};
+    var total = 0, done = 0, overdue = 0;
+    for (final i in ideas) {
+      for (final t in i.tasks) {
+        total++;
+        if (t.done) done++;
+        if (t.overdue) overdue++;
+        if (t.done && t.doneAt != null) {
+          final d = DateTime.fromMillisecondsSinceEpoch(t.doneAt!);
+          final k = today.difference(DateTime(d.year, d.month, d.day)).inDays;
+          perDay[k] = (perDay[k] ?? 0) + 1;
+        }
+      }
+    }
+    final last7 = [for (var k = 6; k >= 0; k--) perDay[k] ?? 0];
+    var streak = 0;
+    // A streak counts consecutive days with at least one completed task, ending today or yesterday.
+    var k = (perDay[0] ?? 0) > 0 ? 0 : 1;
+    while ((perDay[k] ?? 0) > 0) {
+      streak++;
+      k++;
+    }
+    return Insights._(ideas.length, total, done, last7.fold(0, (a, b) => a + b), streak, overdue, last7);
   }
 }

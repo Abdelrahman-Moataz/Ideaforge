@@ -171,3 +171,14 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 }
+
+extension TaskEdits on AppState {
+  Future<void> addTask(Idea idea, String title, {int? dueAt}) =>
+      save(idea.withTasks([...idea.tasks, RoadmapTask(title: title, dueAt: dueAt)]));
+
+  Future<void> removeTask(Idea idea, String taskId) =>
+      save(idea.withTasks(idea.tasks.where((t) => t.id != taskId).toList()));
+
+  Future<void> setDue(Idea idea, String taskId, int? dueAt) => save(idea.withTasks(
+      idea.tasks.map((t) => t.id == taskId ? t.copyWith(dueAt: dueAt, clearDue: dueAt == null) : t).toList()));
+}

@@ -53,7 +53,8 @@ class Cloud {
   static Future<List<Idea>> sync(String userId, List<Idea> local) async {
     final remote = await list(userId);
     final remoteIds = remote.map((i) => i.id).toSet();
-    for (final i in local.where((i) => !remoteIds.contains(i.id))) {
+    // Push every local idea so the account always holds the latest local edits.
+    for (final i in local) {
       await upsert(userId, i);
     }
     final localIds = local.map((i) => i.id).toSet();
