@@ -21,8 +21,18 @@ class Cloud {
   static Future<void> signIn(String email, String password) =>
       client.auth.signInWithPassword(email: email.trim(), password: password);
 
-  static Future<void> signUp(String email, String password) =>
-      client.auth.signUp(email: email.trim(), password: password);
+  /// Returns true when the new account is signed in right away (email
+  /// confirmation turned off); false when a confirmation email was sent.
+  static Future<bool> signUp(String email, String password) async {
+    final res = await client.auth.signUp(email: email.trim(), password: password);
+    return res.session != null;
+  }
+
+  static Future<void> resendConfirmation(String email) =>
+      client.auth.resend(type: OtpType.signup, email: email.trim());
+
+  static Future<void> resetPassword(String email) =>
+      client.auth.resetPasswordForEmail(email.trim());
 
   static Future<void> signOut() => client.auth.signOut();
 
