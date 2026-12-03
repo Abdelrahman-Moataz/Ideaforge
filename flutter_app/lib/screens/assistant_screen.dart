@@ -61,7 +61,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
                   const Text('Idea coach', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
                   const SizedBox(height: 6),
                   const Text(
-                      'AI coaching powered by Gemini. Treat market claims as hypotheses to validate, not verified research.',
+                      'AI coaching powered by AI. Treat market claims as hypotheses to validate, not verified research.',
                       style: TextStyle(color: kMuted, fontSize: 12)),
                   const SizedBox(height: 12),
                   const Caption('WHAT ARE YOU WORKING ON?', color: kMuted),
