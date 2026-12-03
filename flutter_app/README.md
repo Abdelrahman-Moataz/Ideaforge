@@ -35,6 +35,7 @@ Built after reading what users of idea validators and business-plan apps complai
 - Sync now button: pushes every local idea to your account and pulls missing ones.
 - Task reminders (Android): a local notification at 9:00 the day before and on the due day. Works with the app closed.
 - Download an idea plan as PDF or Excel, or all ideas to one Excel file.
+- UI pass: slim home with a New idea button, progress rings and next task on each idea card, a first-run welcome, cleaner idea screen (one main AI action, share/export menu), floating snackbars.
 - New logo: a road winding up to a sprout. New green palette.
 
 ## What is ported

@@ -15,6 +15,21 @@ ThemeData buildTheme() {
     useMaterial3: true,
     colorScheme: scheme,
     scaffoldBackgroundColor: kBg,
+    snackBarTheme: SnackBarThemeData(
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: const Color(0xFF223B33),
+        contentTextStyle: const TextStyle(color: Colors.white),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
+    floatingActionButtonTheme: FloatingActionButtonThemeData(
+        backgroundColor: kAccent,
+        foregroundColor: kBg,
+        extendedTextStyle: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28))),
+    chipTheme: ChipThemeData(
+        backgroundColor: kPanel,
+        selectedColor: const Color(0xFF1F4A38),
+        side: BorderSide(color: kMuted.withOpacity(.25)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20))),
     appBarTheme: const AppBarTheme(backgroundColor: kBg, elevation: 0, scrolledUnderElevation: 0),
     inputDecorationTheme: InputDecorationTheme(
       border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
@@ -45,7 +60,9 @@ class Panel extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Material(
         color: kPanel,
-        borderRadius: BorderRadius.circular(radius),
+        shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(radius),
+            side: BorderSide(color: Colors.white.withOpacity(.05))),
         child: InkWell(
           borderRadius: BorderRadius.circular(radius),
           onTap: onTap,
@@ -140,4 +157,43 @@ class CenteredPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Center(
       child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 560), child: child));
+}
+
+/// Small rounded label (category, stage, status).
+class Pill extends StatelessWidget {
+  final String text;
+  final Color color;
+  const Pill(this.text, {super.key, this.color = kMuted});
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+        decoration: BoxDecoration(
+            color: color.withOpacity(.14), borderRadius: BorderRadius.circular(20)),
+        child: Text(text, style: TextStyle(color: color, fontSize: 12, fontWeight: FontWeight.w600)),
+      );
+}
+
+/// Circular progress with the percentage in the middle.
+class ProgressRing extends StatelessWidget {
+  final int percent;
+  final double size;
+  const ProgressRing(this.percent, {super.key, this.size = 52});
+  @override
+  Widget build(BuildContext context) => SizedBox(
+        width: size,
+        height: size,
+        child: Stack(alignment: Alignment.center, children: [
+          SizedBox(
+            width: size,
+            height: size,
+            child: TweenAnimationBuilder<double>(
+              tween: Tween(end: percent / 100),
+              duration: const Duration(milliseconds: 500),
+              builder: (_, v, __) => CircularProgressIndicator(
+                  value: v, strokeWidth: 5, color: kAccent, backgroundColor: kBg, strokeCap: StrokeCap.round),
+            ),
+          ),
+          Text('$percent%', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800)),
+        ]),
+      );
 }

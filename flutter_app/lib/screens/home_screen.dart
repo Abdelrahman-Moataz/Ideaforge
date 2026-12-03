@@ -16,64 +16,57 @@ class HomeScreen extends StatelessWidget {
   void _open(BuildContext c, Widget w) =>
       Navigator.of(c).push(MaterialPageRoute(builder: (_) => w));
 
+  String _greeting(List<Idea> ideas) {
+    if (ideas.isEmpty) return 'Turn an idea into a plan.';
+    final i = Insights.of(ideas);
+    final left = i.tasksTotal - i.tasksDone;
+    if (left == 0) return 'All tasks done. Time to launch something new.';
+    final od = i.overdue > 0 ? ' · ${i.overdue} overdue' : '';
+    return '$left task${left == 1 ? '' : 's'} left$od';
+  }
+
   @override
   Widget build(BuildContext context) {
     final ideas = state.ideas;
     return Scaffold(
+      floatingActionButton: ideas.isEmpty ? null : FloatingActionButton.extended(
+        onPressed: () => _open(context, CreateScreen(state: state)),
+        icon: const Icon(Icons.add),
+        label: const Text('New idea'),
+      ),
       body: SafeArea(
         child: CenteredPage(
           child: ListView(
-            padding: const EdgeInsets.all(20),
+            padding: const EdgeInsets.fromLTRB(20, 14, 20, 96),
             children: [
-              Row(children: const [
-                LogoBadge(),
-                SizedBox(width: 12),
-                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('SeedRoad', style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
-                  Text('From first seed to launch', style: TextStyle(color: kMuted)),
-                ]),
+              Row(children: [
+                const LogoBadge(size: 40),
+                const SizedBox(width: 12),
+                const Expanded(child: Text('SeedRoad', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800))),
+                IconButton.filledTonal(
+                  tooltip: 'AI Assistant',
+                  onPressed: () => _open(context, AssistantScreen(state: state)),
+                  icon: const Icon(Icons.auto_awesome, size: 20),
+                ),
+                const SizedBox(width: 6),
+                IconButton.filledTonal(
+                  tooltip: 'Profile',
+                  onPressed: () => _open(context, ProfileScreen(state: state)),
+                  icon: const Icon(Icons.person_outline, size: 20),
+                ),
               ]),
-              const SizedBox(height: 16),
-              Panel(
-                radius: 22,
-                padding: const EdgeInsets.all(20),
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  const Caption('YOUR NEXT BIG THING'),
-                  const SizedBox(height: 10),
-                  const Text('Every great product starts as a seed.',
-                      style: TextStyle(fontSize: 27, fontWeight: FontWeight.bold, height: 1.2)),
-                  const SizedBox(height: 8),
-                  const Text('Capture it. Check it. Grow it.', style: TextStyle(color: kMuted)),
-                  const SizedBox(height: 18),
-                  FilledButton.icon(
-                    onPressed: () => _open(context, CreateScreen(state: state)),
-                    icon: const Icon(Icons.add),
-                    label: const Text('Create a new idea'),
-                  ),
-                  const SizedBox(height: 10),
-                  Row(children: [
-                    Expanded(
-                        child: OutlinedButton.icon(
-                            onPressed: () => _open(context, AssistantScreen(state: state)),
-                            icon: const Icon(Icons.auto_awesome, size: 18),
-                            label: const Text('AI Assistant'))),
-                    const SizedBox(width: 8),
-                    Expanded(
-                        child: OutlinedButton.icon(
-                            onPressed: () => _open(context, ProfileScreen(state: state)),
-                            icon: const Icon(Icons.person_outline, size: 18),
-                            label: const Text('Profile'))),
-                  ]),
-                ]),
-              ),
-              if (ideas.isNotEmpty) ...[
-                const SizedBox(height: 14),
-                InsightsCard(Insights.of(ideas)),
-              ],
+              const SizedBox(height: 6),
+              Text(_greeting(ideas), style: const TextStyle(color: kMuted, fontSize: 15)),
+              const SizedBox(height: 4),
+              if (ideas.isEmpty) _Welcome(onCreate: () => _open(context, CreateScreen(state: state))),
               _DueSoon(ideas: ideas, onOpen: (id) => _open(context, DetailScreen(state: state, ideaId: id))),
               const SizedBox(height: 22),
               _IdeaList(state: state, onOpen: (id) => _open(context, DetailScreen(state: state, ideaId: id))),
-              const SizedBox(height: 4),
+              if (ideas.isNotEmpty) ...[
+                const SizedBox(height: 4),
+                InsightsCard(Insights.of(ideas)),
+              ],
+              const SizedBox(height: 14),
               Text(
                 Cloud.enabled
                     ? (state.signedIn
@@ -95,29 +88,80 @@ class _IdeaCard extends StatelessWidget {
   final VoidCallback onTap;
   const _IdeaCard({required this.idea, required this.onTap});
   @override
-  Widget build(BuildContext context) => Panel(
-        onTap: onTap,
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(idea.name, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
-          const SizedBox(height: 5),
-          Text(idea.problem, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: kMuted)),
-          const SizedBox(height: 12),
-          Row(children: [
-            const Text('Roadmap progress', style: TextStyle(color: kMuted, fontSize: 12)),
-            const Spacer(),
-            Text('${idea.progress}%', style: const TextStyle(color: kAccent, fontWeight: FontWeight.bold)),
+  Widget build(BuildContext context) {
+    final next = idea.tasks.where((t) => !t.done).toList();
+    final nextTask = next.isEmpty ? null : next.first;
+    return Panel(
+      onTap: onTap,
+      child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+        ProgressRing(idea.progress),
+        const SizedBox(width: 14),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(idea.name, maxLines: 1, overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+            const SizedBox(height: 4),
+            Text(idea.problem, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: kMuted, fontSize: 13)),
+            const SizedBox(height: 8),
+            Row(children: [
+              Pill(idea.stage, color: kAccent),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  nextTask == null ? 'All tasks done' : 'Next: ${nextTask.title}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(color: kMuted, fontSize: 12),
+                ),
+              ),
+            ]),
           ]),
-          const SizedBox(height: 6),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(4),
-            child: TweenAnimationBuilder<double>(
-              tween: Tween(end: idea.progress / 100),
-              duration: const Duration(milliseconds: 400),
-              builder: (_, v, __) => LinearProgressIndicator(value: v, minHeight: 6, color: kAccent, backgroundColor: kBg),
+        ),
+        const Icon(Icons.chevron_right, color: kMuted),
+      ]),
+    );
+  }
+}
+
+class _Welcome extends StatelessWidget {
+  final VoidCallback onCreate;
+  const _Welcome({required this.onCreate});
+  @override
+  Widget build(BuildContext context) {
+    Widget step(IconData i, String t, String d) => Padding(
+          padding: const EdgeInsets.only(top: 14),
+          child: Row(children: [
+            Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(color: kAccent.withOpacity(.14), borderRadius: BorderRadius.circular(12)),
+              child: Icon(i, color: kAccent, size: 20),
             ),
-          ),
+            const SizedBox(width: 12),
+            Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(t, style: const TextStyle(fontWeight: FontWeight.w700)),
+              Text(d, style: const TextStyle(color: kMuted, fontSize: 13)),
+            ])),
+          ]),
+        );
+    return Padding(
+      padding: const EdgeInsets.only(top: 14),
+      child: Panel(
+        radius: 22,
+        padding: const EdgeInsets.all(20),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Text('Every great product starts as a seed.',
+              style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800, height: 1.2)),
+          step(Icons.lightbulb_outline, 'Capture', 'Write the idea in one minute.'),
+          step(Icons.fact_check_outlined, 'Check', 'AI finds competitors, risks and a verdict.'),
+          step(Icons.route_outlined, 'Grow', 'Follow a roadmap with due dates and reminders.'),
+          const SizedBox(height: 18),
+          FilledButton.icon(onPressed: onCreate, icon: const Icon(Icons.add), label: const Text('Create your first idea')),
         ]),
-      );
+      ),
+    );
+  }
 }
 
 /// Tasks that are late or due within 3 days, across all ideas.
@@ -204,8 +248,8 @@ class _IdeaListState extends State<_IdeaList> {
     final all = widget.state.ideas;
     final shown = all.where(_match).toList();
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      const Text('Your workspace', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
-      Text(shown.length == all.length ? '${all.length} saved projects' : '${shown.length} of ${all.length} projects',
+      if (all.isNotEmpty) const Text('Your ideas', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+      if (all.isNotEmpty) Text(shown.length == all.length ? '${all.length} saved projects' : '${shown.length} of ${all.length} projects',
           style: const TextStyle(color: kMuted)),
       if (all.length > 1) ...[
         const SizedBox(height: 12),
@@ -228,10 +272,7 @@ class _IdeaListState extends State<_IdeaList> {
       ],
       const SizedBox(height: 12),
       if (all.isEmpty)
-        const Padding(
-          padding: EdgeInsets.symmetric(vertical: 12),
-          child: Text('No ideas yet. Create your first project to begin.', style: TextStyle(color: kMuted)),
-        )
+        const SizedBox()
       else if (shown.isEmpty)
         const Padding(
           padding: EdgeInsets.symmetric(vertical: 12),

@@ -109,7 +109,7 @@ class _CreateScreenState extends State<CreateScreen> {
   Widget build(BuildContext context) {
     final ai = Cloud.enabled;
     return Scaffold(
-      appBar: AppBar(title: const Text('Back'), titleTextStyle: const TextStyle(color: kAccent, fontSize: 16)),
+      appBar: AppBar(title: const Text('')),
       body: SafeArea(
         child: CenteredPage(
           child: ListView(

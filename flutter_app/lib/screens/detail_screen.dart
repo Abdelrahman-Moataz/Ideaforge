@@ -108,14 +108,39 @@ class _DetailScreenState extends State<DetailScreen> {
         final done = idea.tasks.where((t) => t.done).length;
         return Scaffold(
           appBar: AppBar(
-            title: const Text('Workspace'),
-            titleTextStyle: const TextStyle(color: kAccent, fontSize: 16),
+            title: const Text(''),
             actions: [
               IconButton(
                 tooltip: 'Edit idea',
                 icon: const Icon(Icons.edit_outlined),
                 onPressed: () => Navigator.of(context)
                     .push(MaterialPageRoute(builder: (_) => EditScreen(state: state, idea: idea))),
+              ),
+              PopupMenuButton<String>(
+                tooltip: 'Share and export',
+                icon: const Icon(Icons.ios_share),
+                onSelected: (v) {
+                  if (v == 'copy') {
+                    final b = StringBuffer('# ${idea.name}\n\nProblem: ${idea.problem}\n');
+                    if (idea.audience.isNotEmpty) b.writeln('Customer: ${idea.audience}');
+                    if (idea.solution.isNotEmpty) b.writeln('Solution: ${idea.solution}');
+                    b.writeln('\nRoadmap:');
+                    for (final t in idea.tasks) {
+                      b.writeln('${t.done ? '[x]' : '[ ]'} ${t.title}${t.description.isEmpty ? '' : ' - ${t.description}'}');
+                    }
+                    Clipboard.setData(ClipboardData(text: b.toString()));
+                    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Plan copied.')));
+                  } else if (v == 'pdf') {
+                    _export(() => exportPdf(idea), 'PDF');
+                  } else if (v == 'xlsx') {
+                    _export(() => exportXlsx([idea], '${idea.name}_plan'), 'Excel');
+                  }
+                },
+                itemBuilder: (_) => const [
+                  PopupMenuItem(value: 'pdf', child: ListTile(leading: Icon(Icons.picture_as_pdf_outlined), title: Text('Download PDF'), dense: true)),
+                  PopupMenuItem(value: 'xlsx', child: ListTile(leading: Icon(Icons.table_chart_outlined), title: Text('Download Excel'), dense: true)),
+                  PopupMenuItem(value: 'copy', child: ListTile(leading: Icon(Icons.copy), title: Text('Copy plan as text'), dense: true)),
+                ],
               ),
             ],
           ),
@@ -125,8 +150,9 @@ class _DetailScreenState extends State<DetailScreen> {
                 padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
                 children: [
                   Text(idea.name, style: const TextStyle(fontSize: 28, fontWeight: FontWeight.bold)),
-                  Text('${idea.category} · ${idea.stage}', style: const TextStyle(color: kMuted)),
-                  const SizedBox(height: 14),
+                  const SizedBox(height: 8),
+                  Row(children: [Pill(idea.category), const SizedBox(width: 8), Pill(idea.stage, color: kAccent)]),
+                  const SizedBox(height: 16),
                   Panel(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       _section('THE PROBLEM', idea.problem),
@@ -135,11 +161,20 @@ class _DetailScreenState extends State<DetailScreen> {
                     ]),
                   ),
                   const SizedBox(height: 12),
+                  FilledButton.icon(
+                    onPressed: !Cloud.enabled
+                        ? null
+                        : () => Navigator.of(context)
+                            .push(MaterialPageRoute(builder: (_) => ValidateScreen(state: state, idea: idea))),
+                    icon: const Icon(Icons.fact_check_outlined, size: 20),
+                    label: const Text('Check this idea with AI'),
+                  ),
+                  const SizedBox(height: 10),
                   Row(children: [
                     Expanded(
                       child: OutlinedButton.icon(
-                        onPressed: () => Navigator.of(context).push(MaterialPageRoute(
-                            builder: (_) => AssistantScreen(state: state, ideaId: idea.id))),
+                        onPressed: () => Navigator.of(context).push(
+                            MaterialPageRoute(builder: (_) => AssistantScreen(state: state, ideaId: idea.id))),
                         icon: const Icon(Icons.chat_bubble_outline, size: 18),
                         label: const Text('Ask AI'),
                       ),
@@ -152,54 +187,6 @@ class _DetailScreenState extends State<DetailScreen> {
                             ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
                             : const Icon(Icons.auto_awesome, size: 18),
                         label: Text(_generating ? 'Planning…' : 'AI task plan'),
-                      ),
-                    ),
-                  ]),
-                  const SizedBox(height: 10),
-                  Row(children: [
-                    Expanded(
-                      child: FilledButton.icon(
-                        onPressed: !Cloud.enabled
-                            ? null
-                            : () => Navigator.of(context).push(MaterialPageRoute(
-                                builder: (_) => ValidateScreen(state: state, idea: idea))),
-                        icon: const Icon(Icons.fact_check_outlined, size: 18),
-                        label: const Text('Check this idea'),
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    OutlinedButton.icon(
-                      style: OutlinedButton.styleFrom(minimumSize: const Size(110, 50)),
-                      onPressed: () {
-                        final b = StringBuffer('# ${idea.name}\n\nProblem: ${idea.problem}\n');
-                        if (idea.audience.isNotEmpty) b.writeln('Customer: ${idea.audience}');
-                        if (idea.solution.isNotEmpty) b.writeln('Solution: ${idea.solution}');
-                        b.writeln('\nRoadmap:');
-                        for (final t in idea.tasks) {
-                          b.writeln('${t.done ? '[x]' : '[ ]'} ${t.title}${t.description.isEmpty ? '' : ' - ${t.description}'}');
-                        }
-                        Clipboard.setData(ClipboardData(text: b.toString()));
-                        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Plan copied.')));
-                      },
-                      icon: const Icon(Icons.copy, size: 16),
-                      label: const Text('Copy plan'),
-                    ),
-                  ]),
-                  const SizedBox(height: 10),
-                  Row(children: [
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        onPressed: () => _export(() => exportPdf(idea), 'PDF'),
-                        icon: const Icon(Icons.picture_as_pdf_outlined, size: 18),
-                        label: const Text('Download PDF'),
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        onPressed: () => _export(() => exportXlsx([idea], '${idea.name}_plan'), 'Excel'),
-                        icon: const Icon(Icons.table_chart_outlined, size: 18),
-                        label: const Text('Download Excel'),
                       ),
                     ),
                   ]),
