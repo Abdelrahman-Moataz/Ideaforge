@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'models.dart';
 
@@ -60,14 +61,67 @@ class Cloud {
   }
 
   static Future<String> askCoach(String prompt, String ideaContext) async {
-    final res = await client.functions
-        .invoke('idea-coach', body: {'prompt': prompt, 'ideaContext': ideaContext});
-    final data = res.data;
-    final text = data is Map ? (data['text'] ?? '').toString() : '';
-    if (text.trim().isEmpty) {
-      final err = data is Map ? (data['error'] ?? '').toString() : '';
-      throw Exception(err.isEmpty ? 'The AI service returned an empty response.' : err);
+    Object? last;
+    for (var attempt = 0; attempt < 3; attempt++) {
+      try {
+        final res = await client.functions
+            .invoke('idea-coach', body: {'prompt': prompt, 'ideaContext': ideaContext});
+        final data = res.data;
+        final text = data is Map ? (data['text'] ?? '').toString() : '';
+        if (text.trim().isNotEmpty) return text;
+        final err = data is Map ? (data['error'] ?? '').toString() : '';
+        last = Exception(err.isEmpty ? 'The AI service returned an empty response.' : err);
+      } catch (e) {
+        last = e;
+      }
+      await Future.delayed(const Duration(seconds: 2));
     }
-    return text;
+    throw last ?? Exception('The AI service did not answer.');
   }
+
+  /// Asks the AI for a tailored task list. Returns null if nothing usable came back.
+  /// The server caps reply length, so a half-finished JSON list is salvaged
+  /// object by object instead of being thrown away.
+  static Future<List<RoadmapTask>?> generateTasks(Idea idea) async {
+    try {
+      final text = await askCoach(
+          'Create an execution plan for this idea. Return ONLY a JSON array (no markdown, no text before or after) of 6 objects with keys "title" (max 7 words, starts with a verb) and "description" (one short sentence, max 16 words, concrete, with a number or a deliverable). Order them from first to last. Tailor them to the idea, its stage and its goal.',
+          idea.aiContext);
+      final re = RegExp(
+          r'\{\s*"title"\s*:\s*"((?:[^"\\]|\\.)*)"\s*,\s*"description"\s*:\s*"((?:[^"\\]|\\.)*)"\s*\}');
+      String dec(String raw) {
+        try {
+          return (jsonDecode('"$raw"') as String).trim();
+        } catch (_) {
+          return raw.trim();
+        }
+      }
+      final tasks = re
+          .allMatches(text)
+          .map((m) => RoadmapTask(title: dec(m.group(1)!), description: dec(m.group(2)!)))
+          .where((t) => t.title.isNotEmpty)
+          .take(10)
+          .toList();
+      return tasks.length >= 3 ? tasks : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  // ---- saved AI conversations (table coach_history, see supabase/coach_history.sql)
+  static Future<List<HistoryItem>> historyList(String userId) async {
+    final rows = await client
+        .from('coach_history')
+        .select()
+        .eq('user_id', userId)
+        .order('created_at', ascending: false)
+        .limit(200);
+    return (rows as List).map((r) => HistoryItem.fromCloud(Map<String, dynamic>.from(r))).toList();
+  }
+
+  static Future<void> historyInsert(String userId, HistoryItem h) =>
+      client.from('coach_history').upsert(h.toCloud(userId));
+
+  static Future<void> historyDelete(String userId, String id) =>
+      client.from('coach_history').delete().eq('id', id).eq('user_id', userId);
 }

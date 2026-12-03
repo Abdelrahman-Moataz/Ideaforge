@@ -47,3 +47,7 @@ flutter build apk --release --dart-define=SUPABASE_PUBLISHABLE_KEY=<key>
 ## Android APK
 
 The current APK is built by hand and published at https://github.com/Abdelrahman-Moataz/Ideaforge/releases/tag/latest-apk . A GitHub Actions template for automatic builds is in `flutter_app/ci/flutter-apk.yml.txt`; copy it to `.github/workflows/flutter-apk.yml` to enable it (it needs the repository secret `SUPABASE_PUBLISHABLE_KEY`). The APK is signed with the debug key, so it is for testing, not the Play Store.
+
+## AI history in your account (one-time setup)
+
+The AI Assistant saves every question and answer. On the device it works right away. To also save it to your Supabase account, open the Supabase dashboard, go to SQL Editor, paste the contents of `supabase/coach_history.sql` and run it once. It creates the `coach_history` table with row-level security, so each user only sees their own rows.

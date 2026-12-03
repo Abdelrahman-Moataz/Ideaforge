@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../app_state.dart';
 import '../cloud.dart';
 import '../theme.dart';
+import 'history_screen.dart';
 
 class ProfileScreen extends StatelessWidget {
   final AppState state;
@@ -37,6 +38,29 @@ class ProfileScreen extends StatelessWidget {
                   Text('Tasks completed: $done'),
                   const SizedBox(height: 6),
                   Text('Tasks remaining: ${total - done}'),
+                ]),
+              ),
+              const SizedBox(height: 14),
+              Panel(
+                radius: 18,
+                onTap: () => Navigator.of(context)
+                    .push(MaterialPageRoute(builder: (_) => HistoryScreen(state: state))),
+                child: Row(children: [
+                  Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(color: kAccent.withOpacity(.16), borderRadius: BorderRadius.circular(14)),
+                    child: const Icon(Icons.history, color: kAccent),
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      const Text('AI history', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+                      Text('${state.history.length} saved questions and answers',
+                          style: const TextStyle(color: kMuted, fontSize: 13)),
+                    ]),
+                  ),
+                  const Icon(Icons.chevron_right, color: kMuted),
                 ]),
               ),
               const SizedBox(height: 20),
