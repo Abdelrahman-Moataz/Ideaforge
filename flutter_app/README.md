@@ -1,4 +1,8 @@
-# IdeaForge (Flutter)
+<p align="center"><img src="docs/logo.png" width="96" alt="SeedRoad logo"></p>
+
+# SeedRoad (Flutter)
+
+SeedRoad takes a startup idea from first seed to launch: capture it, get an honest AI check, then follow a roadmap. (Formerly IdeaForge. The repo, web link and APK file keep the old name so existing links work.)
 
 > **Flutter version (Android + web)**
 > - Web app: https://abdelrahman-moataz.github.io/Ideaforge/
@@ -9,11 +13,21 @@ Flutter port of the Kotlin/Compose Android app in `../app`. One codebase for And
 
 ## Screens
 
-| Sign in | Home | Create | Idea detail | AI Assistant | Profile |
-| :---: | :---: | :---: | :---: | :---: | :---: |
-| <img src="docs/auth.png" width="150"> | <img src="docs/home.png" width="150"> | <img src="docs/create.png" width="150"> | <img src="docs/detail.png" width="150"> | <img src="docs/assistant.png" width="150"> | <img src="docs/profile.png" width="150"> |
+| Sign in | Home | Idea detail | Idea check |
+| :---: | :---: | :---: | :---: |
+| <img src="docs/auth.png" width="170"> | <img src="docs/home.png" width="170"> | <img src="docs/detail.png" width="170"> | <img src="docs/check.png" width="170"> |
 
 Screenshots use sample ideas.
+
+## What is new in SeedRoad
+
+Built after reading what users of idea validators and business-plan apps complain about (paywalled or blurred results, generic output with no named competitors, unexplained scores, forced Google login, no next step):
+
+- **Check this idea**: 5 critical sub-scores with a one-line reason each, a verdict (Go, Refine, Pivot), real competitors to study, top risks and one cheap experiment for this week. Free, nothing locked. Clearly labelled as an AI estimate with no live market data.
+- **Seed, Sprout, Build, Launch** stage track on every idea, driven by roadmap progress.
+- **No login needed to use the AI** (guest mode works). An account is only for syncing.
+- Copy the plan or the check as text. Every check is saved to History.
+- New logo: a road winding up to a sprout. New green palette.
 
 ## What is ported
 

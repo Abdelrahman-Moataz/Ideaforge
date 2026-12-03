@@ -120,6 +120,14 @@ List<Idea> decodeIdeas(String raw) =>
 
 extension IdeaContext on Idea {
   /// Everything the AI coach should know about this idea, rebuilt on every request.
+  /// Short context for the idea check (long contexts make the free model return nothing).
+  String get checkContext => [
+        'Idea: $name',
+        'Problem: $problem',
+        if (audience.isNotEmpty) 'Customer: $audience',
+        if (solution.isNotEmpty) 'Solution: $solution',
+      ].join('\n');
+
   String get aiContext {
     final done = tasks.where((t) => t.done).map((t) => t.title).toList();
     final todo = tasks.where((t) => !t.done).map((t) => t.title).toList();
@@ -176,4 +184,83 @@ class HistoryItem {
         answer: (j['answer'] ?? '').toString(),
         createdAt: DateTime.tryParse((j['created_at'] ?? '').toString())?.millisecondsSinceEpoch,
       );
+}
+
+/// Result of an AI idea check. All numbers are model estimates, not market data.
+class Validation {
+  final String verdict;
+  final String summary;
+  final Map<String, int> scores;
+  final Map<String, String> reasons;
+  final List<String> competitors;
+  final List<String> risks;
+  final String experiment;
+  Validation({
+    required this.verdict,
+    required this.summary,
+    required this.scores,
+    required this.reasons,
+    required this.competitors,
+    required this.risks,
+    required this.experiment,
+  });
+
+  static const labels = {
+    'problem': 'Problem strength',
+    'market': 'Market size',
+    'competition': 'Room vs competitors',
+    'feasibility': 'Feasibility',
+    'money': 'Ability to earn',
+  };
+
+  int get overall {
+    if (scores.isEmpty) return 0;
+    return (scores.values.reduce((a, b) => a + b) * 10 / scores.length).round();
+  }
+
+  static List<String> _list(dynamic v) =>
+      v is List ? v.map((e) => e.toString().trim()).where((e) => e.isNotEmpty).toList() : <String>[];
+
+  /// Parses the model reply. Returns null when it holds no usable scores.
+  static Validation? parse(String text) {
+    final a = text.indexOf('{');
+    final b = text.lastIndexOf('}');
+    if (a < 0 || b <= a) return null;
+    try {
+      final j = jsonDecode(text.substring(a, b + 1)) as Map<String, dynamic>;
+      final scores = <String, int>{};
+      final reasons = <String, String>{};
+      for (final k in labels.keys) {
+        final v = j['s_$k'];
+        final n = v is num ? v.round() : int.tryParse('$v');
+        if (n != null) scores[k] = n.clamp(1, 10);
+        reasons[k] = (j['r_$k'] ?? '').toString();
+      }
+      if (scores.length < 4) return null;
+      return Validation(
+        verdict: (j['verdict'] ?? 'Refine').toString(),
+        summary: (j['summary'] ?? '').toString(),
+        scores: scores,
+        reasons: reasons,
+        competitors: _list(j['competitors']),
+        risks: _list(j['risks']),
+        experiment: (j['experiment'] ?? '').toString(),
+      );
+    } catch (_) {
+      return null;
+    }
+  }
+
+  String toMarkdown(String name) {
+    final sb = StringBuffer('## Idea check: $name\n\n**Verdict: $verdict** (score $overall/100)\n\n$summary\n\n');
+    for (final e in labels.entries) {
+      if (scores[e.key] == null) continue;
+      sb.writeln('- **${e.value}: ${scores[e.key]}/10**. ${reasons[e.key] ?? ''}');
+    }
+    if (competitors.isNotEmpty) sb.writeln('\n### Competitors to study\n${competitors.map((c) => '- $c').join('\n')}');
+    if (risks.isNotEmpty) sb.writeln('\n### Biggest risks\n${risks.map((c) => '- $c').join('\n')}');
+    if (experiment.isNotEmpty) sb.writeln('\n### First cheap experiment\n$experiment');
+    sb.writeln('\n_AI estimate, not live market data. Verify competitors yourself._');
+    return sb.toString();
+  }
 }

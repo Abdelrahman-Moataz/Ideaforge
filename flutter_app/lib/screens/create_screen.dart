@@ -94,7 +94,7 @@ class _CreateScreenState extends State<CreateScreen> {
       stage: _stage,
       notes: extra,
     );
-    if (Cloud.enabled && widget.state.signedIn) {
+    if (Cloud.enabled) {
       setState(() => _status = 'AI is building your task plan…');
       final tasks = await Cloud.generateTasks(idea);
       if (tasks != null) idea = idea.withTasks(tasks);
@@ -107,7 +107,7 @@ class _CreateScreenState extends State<CreateScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final ai = Cloud.enabled && widget.state.signedIn;
+    final ai = Cloud.enabled;
     return Scaffold(
       appBar: AppBar(title: const Text('Back'), titleTextStyle: const TextStyle(color: kAccent, fontSize: 16)),
       body: SafeArea(
