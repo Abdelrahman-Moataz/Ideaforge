@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'package:http/http.dart' as http;
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'models.dart';
 
@@ -62,49 +61,17 @@ class Cloud {
     return [...local, ...remote.where((i) => !localIds.contains(i.id))];
   }
 
-  static const _coachPersona =
-      "You are SeedRoad's practical startup idea coach. Be clear, constructive, specific and realistic. "
-      "Separate assumptions from known facts. Do not claim to have verified current market data. "
-      "Follow the output format the user asks for exactly.";
-
-  /// Backup AI used when the main AI service is unavailable.
-  static Future<String> _askBackup(String prompt, String ideaContext) async {
-    final user = ideaContext.isEmpty ? prompt : 'Idea context:\n$ideaContext\n\nUser request:\n$prompt';
-    final res = await http
-        .post(Uri.parse('https://text.pollinations.ai/openai'),
-            headers: {'Content-Type': 'application/json'},
-            body: jsonEncode({
-              'model': 'openai',
-              'max_tokens': 3000,
-              'messages': [
-                {'role': 'system', 'content': _coachPersona},
-                {'role': 'user', 'content': user},
-              ],
-            }))
-        .timeout(const Duration(seconds: 75));
-    if (res.statusCode != 200) throw Exception('backup ${res.statusCode}');
-    final data = jsonDecode(utf8.decode(res.bodyBytes));
-    final c = data['choices']?[0]?['message']?['content'];
-    final text = c is String ? c.trim() : '';
-    if (text.isEmpty) throw Exception('backup empty');
-    return text;
-  }
-
-  /// Main AI service first (one quick try), then the backup AI.
-  static Future<String> askCoach(String prompt, String ideaContext, {int tries = 3}) async {
-    try {
-      final res = await client.functions
-          .invoke('idea-coach', body: {'prompt': prompt, 'ideaContext': ideaContext});
-      final data = res.data;
-      final text = data is Map ? (data['text'] ?? '').toString() : '';
-      if (text.trim().isNotEmpty) return text;
-    } catch (_) {}
-    for (var attempt = 0; attempt < 2; attempt++) {
+  /// Asks the AI service (server side, keys never in the app). One retry on failure.
+  static Future<String> askCoach(String prompt, String ideaContext, {int tries = 2}) async {
+    for (var attempt = 0; attempt < tries; attempt++) {
       try {
-        return await _askBackup(prompt, ideaContext);
-      } catch (_) {
-        await Future.delayed(const Duration(seconds: 2));
-      }
+        final res = await client.functions
+            .invoke('idea-coach', body: {'prompt': prompt, 'ideaContext': ideaContext});
+        final data = res.data;
+        final text = data is Map ? (data['text'] ?? '').toString() : '';
+        if (text.trim().isNotEmpty) return text;
+      } catch (_) {}
+      await Future.delayed(const Duration(seconds: 2));
     }
     throw Exception('The AI is busy right now. Please try again in a moment.');
   }
