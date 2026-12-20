@@ -1,0 +1,58 @@
+name: Release APK
+
+# Builds the signed release APK on a runner with enough memory, and replaces
+# ideaforge.apk on the latest-apk release so the download link never changes.
+# The upload key comes from Actions secrets; nothing about it is committed.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: flutter_app
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.50.3
+          channel: stable
+
+      - name: Write the upload key from secrets
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          mkdir -p android/keystore
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > android/keystore/seedroad-release.jks
+          {
+            echo "storeFile=../keystore/seedroad-release.jks"
+            echo "storePassword=$STORE_PASSWORD"
+            echo "keyAlias=seedroad"
+            echo "keyPassword=$KEY_PASSWORD"
+          } > android/key.properties
+
+      - run: flutter pub get
+
+      - run: flutter build apk --release --split-per-abi
+
+      - name: Publish the arm64 APK
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          cp build/app/outputs/flutter-apk/app-arm64-v8a-release.apk /tmp/ideaforge.apk
+          gh release upload latest-apk /tmp/ideaforge.apk --clobber
