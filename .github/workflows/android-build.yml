@@ -41,6 +41,15 @@ jobs:
         continue-on-error: true
         run: flutter analyze --no-fatal-infos
 
+      - name: Provide a throwaway signing key for the check build
+        working-directory: flutter_app/android
+        run: |
+          keytool -genkeypair -keystore "$RUNNER_TEMP/check.jks" \
+            -storepass checkpass -keypass checkpass -alias check \
+            -keyalg RSA -keysize 2048 -validity 1 -dname "CN=CI Check"
+          printf 'storeFile=%s\nstorePassword=checkpass\nkeyAlias=check\nkeyPassword=checkpass\n' \
+            "$RUNNER_TEMP/check.jks" > key.properties
+
       - name: Compile debug APK
         run: flutter build apk --debug
 
