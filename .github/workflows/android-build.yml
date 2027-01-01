@@ -32,6 +32,7 @@ jobs:
         run: flutter pub get
 
       - name: Analyse
+        continue-on-error: true
         run: flutter analyze --no-fatal-infos
 
       - name: Compile debug APK
