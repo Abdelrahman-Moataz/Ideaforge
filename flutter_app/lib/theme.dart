@@ -34,6 +34,9 @@ ThemeData buildTheme() {
     inputDecorationTheme: InputDecorationTheme(
       border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
       hintStyle: const TextStyle(color: kMuted),
+      // Keep the field label visible above the box instead of only floating up on focus,
+      // so an empty form still says what each field is.
+      floatingLabelBehavior: FloatingLabelBehavior.always,
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
